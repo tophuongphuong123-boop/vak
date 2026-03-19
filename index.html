@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Học Tiếng Anh qua Flashcard</title>
+    <style>
+        :root {
+            --primary-color: #4A90E2;
+            --bg-color: #F5F7FA;
+            --card-bg: #FFFFFF;
+            --text-main: #333333;
+            --text-muted: #777777;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+
+        .progress-text {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        /* Flashcard Container and 3D Setup */
+        .flashcard-container {
+            width: 350px;
+            height: 250px;
+            perspective: 1000px; /* Gives the 3D depth */
+            cursor: pointer;
+            margin-bottom: 30px;
+        }
+
+        .flashcard {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            border-radius: 15px;
+        }
+
+        /* Toggle class for JS */
+        .flashcard.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--card-bg);
+            border-radius: 15px;
+            padding: 20px;
+            box-sizing: border-box;
+            text-align: center;
+        }
+
+        /* Front side (English) */
+        .card-front {
+            border-bottom: 5px solid var(--primary-color);
+        }
+
+        .word-en {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin: 0;
+        }
+
+        .word-type {
+            font-size: 1rem;
+            color: var(--text-muted);
+            font-style: italic;
+            margin-top: 5px;
+        }
+
+        /* Back side (Vietnamese & Example) */
+        .card-back {
+            transform: rotateY(180deg);
+            border-bottom: 5px solid #2ECC71;
+        }
+
+        .word-vn {
+            font-size: 2rem;
+            font-weight: bold;
+            margin: 0 0 15px 0;
+            color: #2ECC71;
+        }
+
+        .example {
+            font-size: 1rem;
+            color: var(--text-main);
+            background-color: #F8F9FA;
+            padding: 10px;
+            border-radius: 8px;
+            width: 90%;
+            line-height: 1.4;
+        }
+
+        .hint {
+            position: absolute;
+            bottom: 15px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 15px;
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.1s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        button:hover {
+            background-color: #357ABD;
+        }
+
+        button:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        button:disabled {
+            background-color: #A0C3E8;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+    </style>
+</head>
+<body>
+
+    <h1>Tiếng Anh Mỗi Ngày</h1>
+    <div class="progress-text" id="progress">Thẻ 1 / 5</div>
+
+    <div class="flashcard-container" onclick="toggleFlip()">
+        <div class="flashcard" id="flashcard">
+            <div class="card-face card-front">
+                <p class="word-en" id="en-word">Resilience</p>
+                <p class="word-type" id="en-type">(noun)</p>
+                <span class="hint">Nhấp để lật thẻ</span>
+            </div>
+            <div class="card-face card-back">
+                <p class="word-vn" id="vn-word">Sự kiên cường</p>
+                <p class="example" id="example-sentence">Her resilience in the face of adversity was admirable.</p>
+                <span class="hint">Nhấp để quay lại</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button id="btn-prev" onclick="prevCard()">&#8592; Quay lại</button>
+        <button id="btn-next" onclick="nextCard()">Tiếp theo &#8594;</button>
+    </div>
+
+    <script>
+        // Danh sách từ vựng mẫu
+        const vocabulary = [
+            { en: "Resilience", type: "noun", vn: "Sự kiên cường", example: "Her resilience in the face of adversity was admirable." },
+            { en: "Ubiquitous", type: "adjective", vn: "Có mặt ở khắp nơi", example: "Smartphones have become ubiquitous in modern society." },
+            { en: "Procrastinate", type: "verb", vn: "Trì hoãn", example: "I always procrastinate when I have to write an essay." },
+            { en: "Meticulous", type: "adjective", vn: "Tỉ mỉ, cẩn thận", example: "He is very meticulous about his work." },
+            { en: "Ephemeral", type: "adjective", vn: "Phù du, chóng vánh", example: "Fame in the music industry can be ephemeral." }
+        ];
+
+        let currentIndex = 0;
+        const flashcard = document.getElementById('flashcard');
+        
+        // Các phần tử DOM cần cập nhật nội dung
+        const elEnWord = document.getElementById('en-word');
+        const elEnType = document.getElementById('en-type');
+        const elVnWord = document.getElementById('vn-word');
+        const elExample = document.getElementById('example-sentence');
+        const elProgress = document.getElementById('progress');
+        const btnPrev = document.getElementById('btn-prev');
+        const btnNext = document.getElementById('btn-next');
+
+        // Hàm lật thẻ
+        function toggleFlip() {
+            flashcard.classList.toggle('flipped');
+        }
+
+        // Hàm cập nhật nội dung thẻ dựa trên currentIndex
+        function updateCard() {
+            // Nếu thẻ đang lật ở mặt sau, lật lại mặt trước trước khi đổi nội dung
+            if (flashcard.classList.contains('flipped')) {
+                flashcard.classList.remove('flipped');
+                // Đợi thẻ lật xong (0.3s) rồi mới đổi chữ để tránh lộ kết quả
+                setTimeout(fillData, 300); 
+            } else {
+                fillData();
+            }
+        }
+
+        // Hàm điền dữ liệu vào HTML
+        function fillData() {
+            const currentWord = vocabulary[currentIndex];
+            
+            elEnWord.textContent = currentWord.en;
+            elEnType.textContent = `(${currentWord.type})`;
+            elVnWord.textContent = currentWord.vn;
+            elExample.textContent = currentWord.example;
+            
+            elProgress.textContent = `Thẻ ${currentIndex + 1} / ${vocabulary.length}`;
+
+            // Xử lý trạng thái vô hiệu hóa (disable) của nút bấm
+            btnPrev.disabled = currentIndex === 0;
+            btnNext.disabled = currentIndex === vocabulary.length - 1;
+        }
+
+        // Chuyển sang thẻ tiếp theo
+        function nextCard() {
+            if (currentIndex < vocabulary.length - 1) {
+                currentIndex++;
+                updateCard();
+            }
+        }
+
+        // Quay lại thẻ trước đó
+        function prevCard() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                updateCard();
+            }
+        }
+
+        // Khởi tạo trang với từ đầu tiên
+        fillData();
+
+    </script>
+</body>
+</html>
